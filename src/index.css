@@ -1,0 +1,670 @@
+@import "tailwindcss";
+
+/*
+ * Daylight's website wears the app's own world: the Sky theme's live sky over Bangkok, clear glass slabs on
+ * top, Sora for display type and Onest for everything read. Colours that follow the hour are custom
+ * properties written by SkyBackground (--sky-*); they are registered so they fade like the app's.
+ */
+
+@property --sky-top { syntax: "<color>"; inherits: true; initial-value: #223078; }
+@property --sky-mid { syntax: "<color>"; inherits: true; initial-value: #8f5395; }
+@property --sky-bottom { syntax: "<color>"; inherits: true; initial-value: #ff9459; }
+@property --sky-glow { syntax: "<color>"; inherits: true; initial-value: #ffa963; }
+@property --sky-accent { syntax: "<color>"; inherits: true; initial-value: #ffb05a; }
+
+@theme {
+  --font-display: "Sora Variable", "Anuphan Variable", ui-sans-serif, sans-serif;
+  --font-sans: "Onest Variable", "Anuphan Variable", ui-sans-serif, sans-serif;
+  --color-ink: #f1f4ff;
+  --color-ink-muted: #c9cfe6;
+  --color-sky-accent: var(--sky-accent);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  color-scheme: dark;
+  --glass-fill: rgb(12 16 44 / 0.4);
+  --glass-fill-strong: rgb(18 22 56 / 0.9);
+  --glass-edge: rgb(255 255 255 / 0.26);
+  --glass-rim: rgb(255 255 255 / 0.09);
+  --glass-shadow: 0 8px 24px -14px rgb(2 4 18 / 0.55);
+  --glass-well: rgb(5 8 30 / 0.32);
+  --accent-ink: #0b1033;
+  background: #223078;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  --header-h: 68px;
+  /* The page draws its own scrollbar (components/PageScrollbar), so the window's bar is hidden. */
+  scrollbar-width: none;
+}
+:root::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * The page scrollbar, drawn like the app's: a slim rounded thumb with no track and no arrows, floating
+ * over the page, invisible at rest and shown while the page scrolls or the pointer is near it.
+ */
+.page-scrollbar {
+  position: fixed;
+  inset-block: 0;
+  right: 0;
+  z-index: 60;
+  width: 14px;
+  touch-action: none;
+}
+.page-scrollbar-thumb {
+  position: absolute;
+  right: 3px;
+  width: 6px;
+  border-radius: 999px;
+  background-color: rgb(241 244 255 / calc(0.55 * var(--sb-alpha, 0)));
+  transition: width 150ms var(--ease-out), background-color 150ms linear;
+}
+.page-scrollbar[data-light] .page-scrollbar-thumb {
+  background-color: rgb(20 22 31 / calc(0.45 * var(--sb-alpha, 0)));
+}
+.page-scrollbar:hover .page-scrollbar-thumb,
+.page-scrollbar[data-dragging] .page-scrollbar-thumb {
+  width: 8px;
+  background-color: rgb(241 244 255 / 0.75);
+}
+.page-scrollbar[data-light]:hover .page-scrollbar-thumb,
+.page-scrollbar[data-light][data-dragging] .page-scrollbar-thumb {
+  background-color: rgb(20 22 31 / 0.6);
+}
+@media (pointer: coarse) {
+  .page-scrollbar {
+    pointer-events: none;
+  }
+}
+
+:root {
+  /* How long the sky takes to turn to a new hour (as a section reaches the middle of the window). */
+  --sky-fade: 2s;
+}
+:root[data-sky-live] {
+  transition: --sky-accent 1.18s ease-in-out;
+}
+:root[data-motion="reduce"][data-sky-live],
+:root[data-scrub][data-sky-live] {
+  transition: none;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  overflow-x: clip;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--sky-accent) 55%, transparent);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sky-accent);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ the sky */
+
+.sky {
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 58%, var(--sky-bottom) 100%);
+}
+[data-sky-live] .sky {
+  transition: --sky-top var(--sky-fade) ease-in-out, --sky-mid var(--sky-fade) ease-in-out, --sky-bottom var(--sky-fade) ease-in-out;
+}
+[data-sky-live] .sky-stars {
+  transition: opacity var(--sky-fade) ease-in-out;
+}
+.sky-sun {
+  width: 70vmax;
+  height: 70vmax;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, var(--sky-glow) 0%, color-mix(in srgb, var(--sky-glow) 35%, transparent) 30%, transparent 68%);
+}
+[data-sky-live] .sky-sun {
+  transition: left var(--sky-fade) ease-in-out, top var(--sky-fade) ease-in-out, opacity var(--sky-fade) ease-in-out, --sky-glow 1.18s ease-in-out;
+}
+/* Under a scene theme the scene is the window: no sun and no stars over it. */
+[data-theme] .sky-sun,
+[data-theme] .sky canvas {
+  display: none;
+}
+[data-scrub] .sky,
+[data-scrub] .sky-sun,
+[data-scrub] .sky-stars,
+[data-motion="reduce"] .sky,
+[data-motion="reduce"] .sky-sun,
+[data-motion="reduce"] .sky-stars {
+  transition: none;
+}
+
+/* The playing song's colour poured over the left of the window, as on the app's Music page. */
+.album-wash {
+  width: 62vw;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--wash) 100%, transparent) 0%,
+    color-mix(in srgb, var(--wash) 86%, transparent) 12%,
+    color-mix(in srgb, var(--wash) 64%, transparent) 26%,
+    color-mix(in srgb, var(--wash) 40%, transparent) 42%,
+    color-mix(in srgb, var(--wash) 20%, transparent) 60%,
+    color-mix(in srgb, var(--wash) 7%, transparent) 78%,
+    transparent 100%
+  );
+  transition: opacity 1.18s ease-in-out;
+}
+
+/* ------------------------------------------------------------------ glass */
+
+@utility glass {
+  background: var(--glass-fill);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-rim),
+    var(--glass-shadow);
+}
+@utility glass-strong {
+  background: var(--glass-fill-strong);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-rim),
+    0 18px 40px -18px rgb(2 4 18 / 0.5);
+}
+@utility glass-well {
+  background: var(--glass-well);
+}
+@utility sky-tint {
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--sky-accent) 60%, transparent), color-mix(in srgb, var(--sky-accent) 24%, transparent) 70%),
+    var(--glass-fill);
+}
+@utility display-num {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  font-variant-numeric: proportional-nums;
+}
+
+/* ------------------------------------------------------------------ buttons */
+
+/* The lit button: solid ink with a glint on its top edge, as in the app. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    translate 150ms var(--ease-out),
+    scale 90ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out);
+}
+.btn-lit {
+  background: #f4f6ff;
+  color: #0b0d1c;
+  box-shadow: inset 0 1px 0 #ffffff, 0 10px 30px -12px rgb(10 8 40 / 0.6);
+}
+.btn-ghost {
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    translate: 0 -1px;
+  }
+  .btn-lit:hover {
+    background: #dfe4f8;
+  }
+  .btn-ghost:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+}
+.btn:active {
+  translate: 0 1px;
+  scale: 0.985;
+  transition-duration: 90ms;
+}
+.btn .btn-arrow {
+  transition: translate 150ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover .btn-arrow {
+    translate: 0 2px;
+  }
+}
+
+/* Nav words: bare at rest, a 1px line drawn under them on hover. */
+.nav-link {
+  position: relative;
+  color: rgb(241 244 255 / 0.82);
+  text-decoration: none;
+  transition: color 150ms var(--ease-out);
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale 150ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover {
+    color: #fff;
+  }
+  .nav-link:hover::after {
+    scale: 1 1;
+    transform-origin: left;
+  }
+}
+
+/* ------------------------------------------------------------------ the app, as it really looks */
+
+/* A screenshot of Daylight's borderless window, floating over the page's sky: Windows 11's rounded
+   corners, a hairline of light at the edge, a long soft shadow. */
+.app-shot {
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.14),
+    0 30px 70px -38px rgb(4 6 30 / 0.32),
+    0 8px 20px -14px rgb(4 6 30 / 0.18);
+}
+/* The evening section sits on white, full width, over the page's sky: dark ink, the sky's accent
+   darkened so it still reads, and a darker hairline round the screenshots. */
+/* A section set on white, edge to edge, over the sky: dark ink, the sky's accent deepened to read on white. */
+.on-white {
+  --white-accent: color-mix(in srgb, var(--sky-accent) 62%, #1a1530);
+  --color-ink: #14161f;
+  color: #14161f;
+}
+.on-white .btn-lit {
+  background: #14161f;
+  color: #f4f6ff;
+  box-shadow: 0 10px 30px -14px rgb(20 22 31 / 0.45);
+}
+@media (hover: hover) and (pointer: fine) {
+  .on-white .btn-lit:hover {
+    background: #2a2d3d;
+  }
+  .on-white .faq summary:hover {
+    color: var(--white-accent);
+  }
+}
+.on-white::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  translate: -50% 0;
+  background: #fff;
+  z-index: -1;
+}
+.app-shot.app-shot-light {
+  box-shadow:
+    0 0 0 1px rgb(20 22 31 / 0.08),
+    0 30px 70px -38px rgb(20 22 31 / 0.3),
+    0 8px 20px -14px rgb(20 22 31 / 0.14);
+}
+/* The mini timer and mini player are cut out with their own rounded corners; they only need the shadow
+   they cast in the app. */
+.mini-window {
+  height: auto;
+  filter: drop-shadow(0 12px 18px rgb(6 4 30 / 0.22));
+}
+
+/* Questions: the + turns into an x when an answer opens. */
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq-mark {
+  transition: rotate 200ms var(--ease-out);
+}
+.faq[open] .faq-mark {
+  rotate: 45deg;
+}
+.faq summary {
+  transition: color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .faq summary:hover {
+    color: var(--sky-accent);
+  }
+}
+
+/* Three equalizer bars in the accent while something plays. */
+@keyframes eq {
+  0%, 100% { scale: 1 0.35; }
+  50% { scale: 1 1; }
+}
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq 0.9s ease-in-out infinite;
+}
+.eq-bar:nth-child(2) { animation-duration: 0.7s; animation-delay: -0.2s; }
+.eq-bar:nth-child(3) { animation-duration: 1.1s; animation-delay: -0.5s; }
+.eq-still .eq-bar { animation: none; }
+
+/* ------------------------------------------------------------------ motion */
+
+/* The hero's entrance, once on load: the headline rises line by line out of its masks, then the rest fades up. */
+@keyframes rise {
+  from { translate: 0 105%; }
+}
+@keyframes fade-up {
+  from { opacity: 0; translate: 0 12px; }
+}
+@keyframes settle {
+  from { opacity: 0; scale: 0.98; }
+}
+.line-mask {
+  display: block;
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+.line-mask > span {
+  display: block;
+  animation: rise 700ms var(--ease-enter) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms + 120ms);
+}
+.enter-up {
+  animation: fade-up 520ms var(--ease-enter) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms + 520ms);
+}
+.enter-settle {
+  animation: settle 900ms var(--ease-enter) backwards;
+  animation-delay: 200ms;
+}
+
+[data-motion="reduce"] *,
+[data-motion="reduce"] *::before,
+[data-motion="reduce"] *::after {
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+[data-motion="reduce"] .btn {
+  transition: background-color 150ms linear;
+}
+
+/* ------------------------------------------------------------------ the record player (Music) */
+
+/* The record, as the app draws it: grooves, three wider bands between songs, a rim, a still sheen. */
+.vinyl {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, transparent 0 96.5%, #24252c 97% 100%),
+    radial-gradient(circle closest-side, transparent 0 57.6%, rgb(255 255 255 / 0.07) 58% 58.5%, transparent 59%),
+    radial-gradient(circle closest-side, transparent 0 74.6%, rgb(255 255 255 / 0.07) 75% 75.5%, transparent 76%),
+    radial-gradient(circle closest-side, transparent 0 86.6%, rgb(255 255 255 / 0.06) 87% 87.4%, transparent 87.8%),
+    repeating-radial-gradient(circle closest-side, rgb(0 0 0 / 0.3) 0 0.5%, rgb(255 255 255 / 0.035) 0.5% 1%),
+    #121318;
+}
+.vinyl-shadow {
+  border-radius: 50%;
+  box-shadow:
+    0 28px 60px -22px rgb(0 0 0 / 0.75),
+    0 6px 16px -8px rgb(0 0 0 / 0.5);
+}
+.vinyl-sheen {
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 18deg,
+    rgb(255 255 255 / 0.16) 42deg,
+    transparent 70deg 196deg,
+    rgb(255 255 255 / 0.11) 222deg,
+    transparent 250deg
+  );
+  mask: radial-gradient(circle closest-side, transparent 0 43%, black 44% 96%, transparent 97%);
+}
+
+/* Changing songs: the old sleeve is pulled away to the right, the new one rises into its place. */
+@keyframes sleeve-out {
+  to {
+    translate: 28cqw 4cqw;
+    rotate: 7deg;
+    opacity: 0;
+  }
+}
+@keyframes sleeve-in {
+  from {
+    translate: 0 16cqw;
+    rotate: -3deg;
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.sleeve-out {
+  animation: sleeve-out 0.62s cubic-bezier(0.55, 0, 0.8, 0.35) forwards;
+}
+.sleeve-in {
+  animation: sleeve-in 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+[data-motion="reduce"] .sleeve-out {
+  animation: sleeve-out 1ms forwards;
+}
+[data-motion="reduce"] .sleeve-in {
+  animation: none;
+}
+
+/* The song's position: a thin line that fills to the value; the knob shows on hover and focus. */
+.music-range {
+  --fill: 0%;
+  appearance: none;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+.music-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-ink) var(--fill), rgb(255 255 255 / 0.2) var(--fill));
+}
+.music-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-ink) var(--fill), rgb(255 255 255 / 0.2) var(--fill));
+}
+.music-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.music-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+  opacity: 0;
+}
+.music-range:hover::-webkit-slider-thumb,
+.music-range:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+.music-range:hover::-moz-range-thumb,
+.music-range:focus-visible::-moz-range-thumb {
+  opacity: 1;
+}
+.music-range:focus-visible {
+  outline: 2px solid var(--sky-accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* Skip buttons: quiet until hovered. */
+.player-button {
+  color: rgb(241 244 255 / 0.85);
+  transition: background-color 150ms ease, color 150ms ease, scale 120ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .player-button:hover {
+    background: rgb(255 255 255 / 0.1);
+    color: #fff;
+  }
+}
+.player-button:active {
+  scale: 0.94;
+}
+
+/* An on/off switch, as the app's: a pill with a knob that slides across, the accent when on. */
+.switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: translate 200ms var(--ease-out);
+}
+.switch:checked {
+  background: var(--sky-accent);
+}
+.switch:checked::after {
+  translate: 16px 0;
+}
+
+/* The Music section's glass panes slide in from the left once the section is in view, one after another. */
+@keyframes pane-in {
+  from {
+    opacity: 0;
+    translate: -48px 0;
+  }
+}
+[data-motion="full"] #music:not([data-shown]) .pane-in {
+  opacity: 0;
+}
+[data-motion="full"] #music[data-shown] .pane-in {
+  animation: pane-in 0.9s var(--ease-enter) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+/* ------------------------------------------------------------------ the theme marketplace */
+
+/* The hero's window: lifted off the page like the app's own window. */
+.market-shadow > div {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.12),
+    0 40px 90px -40px rgb(0 0 0 / 0.7),
+    0 12px 30px -16px rgb(0 0 0 / 0.45);
+}
+/* The seven thumbnails and the cards: a 2px lift and a faint outline on hover, a press on click. */
+.market-thumb,
+.market-card-window {
+  transition:
+    translate 200ms var(--ease-out),
+    scale 90ms var(--ease-out),
+    outline-color 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .market-thumb:hover,
+  .market-card:hover .market-card-window {
+    translate: 0 -2px;
+  }
+  .market-thumb[aria-checked="false"]:hover,
+  .market-card[aria-checked="false"]:hover .market-card-window {
+    outline-color: rgb(255 255 255 / 0.3);
+  }
+}
+.market-thumb:active,
+.market-card:active .market-card-window {
+  scale: 0.98;
+}
+.market-card:focus-visible {
+  outline: none;
+}
+.market-card:focus-visible .market-card-window {
+  outline-color: var(--sky-accent);
+}
+[data-motion="reduce"] .market-thumb,
+[data-motion="reduce"] .market-card-window {
+  transition: outline-color 150ms linear;
+}
+
+/* A link in running text: underlined, the line thickening on hover. */
+.text-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-thickness 150ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .text-link:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* The page you are on, in the bar: full ink, its line drawn. */
+.nav-link[aria-current="page"] {
+  color: var(--color-ink);
+}
+.nav-link[aria-current="page"]::after {
+  scale: 1 1;
+}
+
+/* The themes on white: the windows get the light screenshots' rim and shadow, the hover outline is dark. */
+.on-white .market-card-window > div {
+  box-shadow:
+    0 0 0 1px rgb(20 22 31 / 0.08),
+    0 22px 44px -26px rgb(20 22 31 / 0.4);
+}
+@media (hover: hover) and (pointer: fine) {
+  .on-white .market-card[aria-checked="false"]:hover .market-card-window {
+    outline-color: rgb(20 22 31 / 0.22);
+  }
+}
+.on-white .market-card:focus-visible .market-card-window {
+  outline-color: var(--white-accent);
+}
+/* The search: its ring takes the accent while you type in it. */
+.market-search input {
+  transition: box-shadow 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+.market-search input:focus-visible {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--white-accent);
+}

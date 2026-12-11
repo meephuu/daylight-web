@@ -1,0 +1,116 @@
+[
+ {
+  "name": "home-1710",
+  "route": "/",
+  "time": "17:10",
+  "song": "playing",
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "home-1751",
+  "route": "/",
+  "time": "17:51",
+  "song": "playing",
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "home-1831",
+  "route": "/",
+  "time": "18:31",
+  "song": "playing",
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "home-1941",
+  "route": "/",
+  "time": "19:41",
+  "song": "playing",
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "idle-2240",
+  "route": "/",
+  "time": "22:40",
+  "song": "playing",
+  "before": "import('/src/lib/idle.ts').then((m) => { m.useIdleMode.getState().setActive(true); return true; })",
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "focus-1430",
+  "route": "/focus",
+  "time": "14:30",
+  "song": "playing",
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "music-1710",
+  "route": "/music",
+  "time": "17:10",
+  "song": "playing",
+  "storage": {
+   "musicSkyTint": "on"
+  },
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "tasks-0900",
+  "route": "/tasks",
+  "time": "09:00",
+  "song": "playing",
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "calendar-1300",
+  "route": "/calendar",
+  "time": "13:00",
+  "song": "playing",
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "notes-1831",
+  "route": "/notes",
+  "time": "18:31",
+  "song": "playing",
+  "width": 1600,
+  "height": 1000,
+  "scale": 1.5
+ },
+ {
+  "name": "mini-timer",
+  "route": "/mini",
+  "time": "17:10",
+  "song": "playing",
+  "width": 264,
+  "height": 92,
+  "scale": 3,
+  "transparent": true
+ },
+ {
+  "name": "mini-player",
+  "route": "/mini-player",
+  "time": "17:10",
+  "song": "playing",
+  "width": 380,
+  "height": 92,
+  "scale": 3,
+  "transparent": true
+ }
+]

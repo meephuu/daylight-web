@@ -1,0 +1,8 @@
+node_modules
+dist
+.playwright-mcp
+.vercel
+# Local design-tool working folders and the TypeScript build cache.
+.taste-skill
+.impeccable
+*.tsbuildinfo
