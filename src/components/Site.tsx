@@ -3,11 +3,11 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowDown } from "lucide-react";
 import logo from "@/assets/logo.png";
 
-/** The release the site offers. The installer itself is the owner's to place at this path. */
+/** The release the site offers: the installer is an asset of the app's GitHub release (meephuu/daylight). For a new version, change version, size and the two file names. */
 export const RELEASE = {
   version: "2.9.2",
   size: "3.4 MB",
-  href: "/download/Daylight_2.9.2_x64-setup.exe",
+  href: "https://github.com/meephuu/daylight/releases/download/v2.9.2/Daylight_2.9.2_x64-setup.exe",
   file: "Daylight_2.9.2_x64-setup.exe",
 };
 
