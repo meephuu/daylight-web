@@ -32,9 +32,16 @@
   const lifeCanvas = document.getElementById("life");
   const ctx = lifeCanvas.getContext("2d");
 
+  /**
+   * A touch screen (a tablet, a phone): there the page scrolls more smoothly than any drawing can follow,
+   * and the GPU is smaller. The pond draws fewer pixels and its surface eases after the page's scroll
+   * instead of tracking it frame by frame.
+   */
+  const TOUCH = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+  const MAX_DPR = TOUCH ? 1.5 : 2;
   let W = window.innerWidth;
   let H = window.innerHeight;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   /** Sizes follow the window: 1 at an 800px short side. */
   let unit = 1;
   let now = 0;
@@ -43,8 +50,9 @@
   let reduce = false;
   const pointer = { x: W / 2, y: H / 2, inside: false, lastMove: -1e9 };
 
-  /** The surface's top, in page pixels, and the whole surface's height. */
+  /** The surface's top, in page pixels, and the whole surface's height. On touch, camY eases after camTarget. */
   let camY = 0;
+  let camTarget = 0;
   let worldH = H;
   /** How far the koi's water moves for each pixel the surface moves: they swim a little under it. */
   const DEEP = 0.88;
@@ -1092,6 +1100,11 @@ void main() {
     const dt = Math.min(0.05, (time - last) / 1000);
     last = time;
     now += dt;
+    if (camY !== camTarget) {
+      const gap = camTarget - camY;
+      camY = Math.abs(gap) < 0.5 ? camTarget : camY + gap * (1 - Math.exp(-dt / 0.16));
+      cameraMovedAt = time;
+    }
     chooseFollowers();
     for (const f of fish) updateFish(f, dt);
     // The water is soft and slow: every other frame is plenty, except while the page scrolls over it.
@@ -1115,16 +1128,27 @@ void main() {
     drawLife(0);
   }
 
+  let sizedW = 0;
+  let sizedH = 0;
   function resize() {
     W = window.innerWidth;
     H = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    if (W === sizedW && H === sizedH) return;
+    // Only the height moved a little (a browser's toolbar showing or hiding): keep the pond as it is laid out.
+    const sameLayout = sizedH > 0 && W === sizedW && Math.abs(H - sizedH) < sizedH * 0.25;
+    sizedW = W;
+    sizedH = H;
     unit = clamp(Math.min(W, H) / 800, 0.8, 1.35);
     lifeCanvas.width = Math.round(W * dpr);
     lifeCanvas.height = Math.round(H * dpr);
-    waterScale = Math.min(dpr, 1.5) * 0.7;
+    waterScale = Math.min(dpr, 1.5) * (TOUCH ? 0.55 : 0.7);
     waterCanvas.width = Math.round(W * waterScale);
     waterCanvas.height = Math.round(H * waterScale);
+    if (sameLayout) {
+      if (reduce) still();
+      return;
+    }
     buildPads();
     buildDuckweed();
     if (!fish.length || worldH > H * 1.5) spawnFish();
@@ -1152,7 +1176,9 @@ void main() {
     } else if (m.type === "leave") {
       pointer.inside = false;
     } else if (m.type === "scroll") {
-      camY = Math.max(0, Number(m.y) || 0);
+      camTarget = Math.max(0, Number(m.y) || 0);
+      // Off a touch screen, or with motion off (nothing would ease it), the surface goes straight there.
+      if (!TOUCH || reduce || !running) camY = camTarget;
       cameraMovedAt = performance.now();
       const height = Math.max(H, Number(m.height) || H);
       // The page grew or shrank by a good part of a screen: lay out the pond again.

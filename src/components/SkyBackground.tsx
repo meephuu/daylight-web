@@ -80,8 +80,10 @@ export function SkyBackground({ wash = false }: { wash?: boolean }) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  // As tall as the window with the browser's toolbars hidden (100lvh), so a phone or tablet hiding them
+  // while scrolling doesn't resize the scene under the page (inset-0 is the fallback without lvh).
   return (
-    <div aria-hidden="true" className="sky pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div aria-hidden="true" className="sky pointer-events-none fixed inset-0 -z-10 h-lvh overflow-hidden">
       <div
         className="sky-sun absolute rounded-full"
         style={{ left: `${sky.glowX}%`, top: `${sky.glowY}%`, opacity: sky.glowOpacity }}

@@ -34,8 +34,14 @@
   /** Water: [night, day]. */
   const WATER_NIGHT = [2, 5, 15];
   const WATER_DAY = [5, 12, 32];
+  /**
+   * A touch screen (a tablet, a phone): there the page scrolls more smoothly than any drawing can follow,
+   * and the GPU is smaller. The scene draws fewer pixels, softens far depths by their low resolution
+   * instead of a CSS blur, and eases after the page's scroll instead of tracking it frame by frame.
+   */
+  const TOUCH = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
   /** Canvas resolution per depth, as a share of the near layer's (far ones are soft anyway). */
-  const LAYER_RES = [0.42, 0.7, 1];
+  const LAYER_RES = TOUCH ? [0.28, 0.5, 1] : [0.42, 0.7, 1];
   /** How bright each depth is: the water dims the far ones. */
   const LAYER_ALPHA = [0.5, 0.78, 1];
   const FRAME_MS = 1000 / 30; // slow jellies need no more than 30 frames a second
@@ -65,6 +71,8 @@
 
   const layers = ["far", "mid", "near"].map((id) => {
     const canvas = document.getElementById(id);
+    // A CSS blur redrawn every frame over the whole window is what a tablet struggles with most.
+    if (TOUCH) canvas.style.filter = "none";
     return { canvas, ctx: canvas.getContext("2d"), scale: 1 };
   });
 
@@ -76,8 +84,9 @@
   let tintTarget = PHOTO_BLUE.slice();
   let W = 1;
   let H = 1;
-  /** The page's scroll and height (website only): how far down the dive is. */
+  /** The page's scroll and height (website only): how far down the dive is. On touch, camY eases after camTarget. */
   let camY = 0;
+  let camTarget = 0;
   let worldH = 1;
   /** When the page last scrolled: while it does, every frame is drawn so the dive keeps up. */
   let cameraMovedAt = -Infinity;
@@ -484,7 +493,8 @@
     const oldH = H;
     W = window.innerWidth || 1;
     H = window.innerHeight || 1;
-    const base = Math.min(window.devicePixelRatio || 1, 1.25) * 0.9;
+    if (!first && W === oldW && H === oldH) return;
+    const base = Math.min(window.devicePixelRatio || 1, TOUCH ? 1 : 1.25) * 0.9;
     layers.forEach((layer, i) => {
       layer.canvas.width = Math.max(1, Math.round(W * base * LAYER_RES[i]));
       layer.canvas.height = Math.max(1, Math.round(H * base * LAYER_RES[i]));
@@ -517,6 +527,11 @@
     // A long gap (the window was hidden) doesn't jump the jellies ahead.
     const dt = last ? Math.min(now - last, 100) / 1000 : 0;
     last = now;
+    if (camY !== camTarget) {
+      const gap = camTarget - camY;
+      camY = Math.abs(gap) < 0.5 ? camTarget : camY + gap * (1 - Math.exp(-dt / 0.22));
+      cameraMovedAt = now;
+    }
     step(dt);
     draw();
   }
@@ -557,7 +572,9 @@
         break;
       }
       case "scroll":
-        camY = Math.max(0, Number(data.y) || 0);
+        camTarget = Math.max(0, Number(data.y) || 0);
+        // Off a touch screen, or with motion off (nothing would ease it), the dive goes straight there.
+        if (!TOUCH || reduce || !running) camY = camTarget;
         cameraMovedAt = performance.now();
         worldH = Math.max(H, Number(data.height) || H);
         if (reduce) draw();
